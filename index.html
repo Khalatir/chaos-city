@@ -1,11 +1,83 @@
-CHAOS CITY — Prototipo 3D
-CHAOS CITY Preparando Westbridge en 3D…
-CHAOS CITY  • BUILD 0.2
-MISIÓN 01 · LLEGADA A WESTBRIDGE
-Explora la ciudad y encuentra el coche rojo.
-ETHAN WALKER
-A PIE
-Arrastra para girar la cámara
-CÁMARA ↻
-ENTRAR
-COCHESALTARCORRERREINICIAR
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CHAOS CITY — Westbridge</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101827;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:env(safe-area-inset-top,12px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.panel{background:#0b1220d9;border:1px solid #ffffff2b;border-radius:14px;padding:10px 13px;box-shadow:0 6px 22px #0005}
+.brand{font-weight:900;letter-spacing:1.4px;font-size:15px}.sub{font-size:11px;color:#a9bdd4;margin-top:2px}
+#mission{max-width:56%;font-size:12px;line-height:1.35}
+#message{position:absolute;top:23%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;font-weight:800;font-size:clamp(17px,4vw,24px);text-shadow:0 2px 8px #000;opacity:0;transition:opacity .25s}
+#controls{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:none}
+.pad{display:grid;grid-template-columns:58px 58px;gap:8px;pointer-events:auto}
+button{border:1px solid #ffffff55;background:#111d30df;color:white;border-radius:15px;font-weight:800;font-size:14px;min-height:54px;padding:0 14px;box-shadow:0 5px 14px #0005;touch-action:none}
+button:active{background:#2475b9}
+#drive{display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#drive button{width:68px;height:58px;font-size:21px}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#091322bb,#091322dd);z-index:5;padding:24px}
+.startcard{width:min(420px,100%);text-align:center;padding:28px 22px;border:1px solid #ffffff38;border-radius:22px;background:#101c2deF;box-shadow:0 20px 70px #0008}
+.startcard h1{font-size:34px;letter-spacing:2px;margin:0 0 8px}.startcard p{color:#c2d1e1;line-height:1.5;margin:8px 0 22px}.startcard button{background:#e34b35;border:0;min-height:52px;width:100%;font-size:16px}
+#hint{position:absolute;bottom:calc(155px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:#e3edf7;background:#0b1220b8;padding:7px 11px;border-radius:20px}
+@media(min-width:700px){#controls{padding:0 34px}.pad{grid-template-columns:68px 68px}.pad button{min-height:60px}#drive button{width:78px;height:65px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="top"><div class="panel"><div class="brand">CHAOS CITY</div><div class="sub">WESTBRIDGE · BUILD 0.3</div></div><div id="mission" class="panel">MISIÓN 01<br>Encuentra el coche rojo y explora Westbridge.</div></div>
+ <div id="message"></div>
+ <div id="hint">Toca ENTRAR · usa los controles para moverte</div>
+ <div id="controls">
+  <div class="pad"><button id="left">◀</button><button id="right">▶</button><button id="back">▼</button><button id="forward">▲</button></div>
+  <div id="drive"><button id="camera">↻</button><button id="jump">⤒</button></div>
+ </div>
+</div>
+<div id="start"><div class="startcard"><h1>CHAOS CITY</h1><div style="color:#f3a58d;font-weight:800;letter-spacing:2px">WESTBRIDGE</div><p>Explora una ciudad 3D, encuentra el coche rojo y conduce por las calles.</p><button id="enter">ENTRAR A LA CIUDAD</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc5df);scene.fog=new THREE.Fog(0x9bc5df,55,155);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,250);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9efff,0x526044,2));
+const sun=new THREE.DirectionalLight(0xfff1d4,2.5);sun.position.set(-25,45,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat(0x66865d));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const roadmat=mat(0x303944),lineMat=mat(0xf4d77a),white=mat(0xe9edf0),glass=mat(0x8cc6dc,.35);
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+box(13,.08,190,roadmat,0,.05,0);box(190,.08,13,roadmat,0,.06,0);
+for(let i=-90;i<=90;i+=8){box(.18,.025,3,lineMat,0,.11,i);box(3,.025,.18,lineMat,i,.12,0)}
+const colors=[0xd77e69,0xd7c18e,0x8aa9bd,0xb4a0c7,0xd5d9d4,0xc68c54];
+for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){if(Math.abs(x)<2||Math.abs(z)<2)continue;let px=x*17+(Math.random()-.5)*2,pz=z*17+(Math.random()-.5)*2;let w=7+Math.random()*4,d=7+Math.random()*4,h=8+Math.random()*22;let b=box(w,h,d,mat(colors[Math.floor(Math.random()*colors.length)]),px,h/2,pz);box(w*.72,.55,.08,glass,px,h*.62,pz+d/2+.045);for(let yy=3;yy<h-1;yy+=3.2)for(let xx=-w*.32;xx<w*.4;xx+=2.3)box(.75,1,.06,glass,px+xx,yy,pz+d/2+.05)}
+// trees
+for(let i=0;i<55;i++){let x=(Math.random()-.5)*180,z=(Math.random()-.5)*180;if(Math.abs(x)<10||Math.abs(z)<10)continue;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,2,7),mat(0x795238));trunk.position.set(x,1,z);scene.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.5,8,7),mat(0x397b4c));crown.position.set(x,3,z);crown.scale.y=1.1;scene.add(crown)}
+// car
+const car=new THREE.Group();scene.add(car);const red=mat(0xd9342b,.38),dark=mat(0x202a35),lamp=mat(0xffe9a6);
+const body=new THREE.Mesh(new THREE.BoxGeometry(2.5,.75,4.2),red);body.position.y=.85;body.castShadow=true;car.add(body);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.85,.75,2),glass);cabin.position.set(0,1.55,-.25);cabin.castShadow=true;car.add(cabin);
+for(const x of [-1.2,1.2])for(const z of [-1.35,1.35]){let wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.25,16),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);car.add(wheel)}
+for(const x of [-.8,.8]){let l=new THREE.Mesh(new THREE.BoxGeometry(.4,.2,.08),lamp);l.position.set(x,.95,2.13);car.add(l)}
+car.position.set(5,0,8);car.rotation.y=Math.PI;
+const avatar=new THREE.Group();scene.add(avatar);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.8,4,8),mat(0x2c5d9a));torso.position.y=1.05;avatar.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),mat(0xc98e69));head.position.y=1.85;avatar.add(head);avatar.position.set(0,0,3);
+let driving=false,started=false,angle=0,speed=0,turn=0;const keys={};let cameraMode=0;
+function press(id,key){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;el.setPointerCapture(e.pointerId)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,()=>keys[key]=false)}
+press('left','left');press('right','right');press('forward','forward');press('back','back');
+document.querySelector('#camera').onclick=()=>{cameraMode=(cameraMode+1)%3;show(cameraMode===0?'Cámara detrás':cameraMode===1?'Vista lateral':'Vista amplia')};
+document.querySelector('#jump').onclick=()=>{avatar.position.y=1.2;setTimeout(()=>avatar.position.y=0,350);show('¡Salto!')};
+document.querySelector('#enter').onclick=()=>{document.querySelector('#start').style.display='none';started=true;show('¡Bienvenido a Westbridge!')};
+function show(t){let m=document.querySelector('#message');m.textContent=t;m.style.opacity=1;clearTimeout(show.timer);show.timer=setTimeout(()=>m.style.opacity=0,1800)}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
+function animate(){requestAnimationFrame(animate);if(started){let obj=driving?car:avatar;let rot=obj.rotation.y;let accel=(keys.forward?1:0)-(keys.back?1:0);if(driving){speed+=(accel*.018);speed*=.985;speed=Math.max(-.22,Math.min(.48,speed));if(keys.left)car.rotation.y+=.035*(Math.abs(speed)+.25);if(keys.right)car.rotation.y-=.035*(Math.abs(speed)+.25);car.position.x+=Math.sin(car.rotation.y)*speed;car.position.z+=Math.cos(car.rotation.y)*speed;avatar.position.set(car.position.x,0,car.position.z)}else{if(keys.left)avatar.rotation.y+=.045;if(keys.right)avatar.rotation.y-=.045;if(accel){avatar.position.x+=Math.sin(avatar.rotation.y)*accel*.13;avatar.position.z+=Math.cos(avatar.rotation.y)*accel*.13}}}
+let target=driving?car:avatar;let dist=cameraMode===1?new THREE.Vector3(10,8,0):cameraMode===2?new THREE.Vector3(0,24,20):new THREE.Vector3(0,7,-11);let desired=new THREE.Vector3(target.position.x+dist.x,target.position.y+dist.y,target.position.z+dist.z);camera.position.lerp(desired,.08);camera.lookAt(target.position.x,target.position.y+1,target.position.z);renderer.render(scene,camera)}animate();
+document.querySelector('#mission').addEventListener('click',()=>{});
+document.querySelector('#enter').addEventListener('click',()=>{});
+document.querySelector('#camera').addEventListener('contextmenu',e=>e.preventDefault());
+document.querySelector('#drive').insertAdjacentHTML('beforeend','<button id="carbtn">🚗</button>');
+document.querySelector('#carbtn').onclick=()=>{const d=Math.hypot(avatar.position.x-car.position.x,avatar.position.z-car.position.z);if(!driving&&d<8){driving=true;show('¡Conducción activada!')}else if(driving){driving=false;speed=0;avatar.position.set(car.position.x+3,0,car.position.z);show('A pie')}else show('Acércate al coche rojo')};
+</script>
+</body></html>
