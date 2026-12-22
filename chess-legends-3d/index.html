@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Chess Legends 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+:root{--gold:#e6bd68;--ink:#101019;--panel:#1c1b27;--cream:#e9d9b7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 10%,#39304b,#111019 65%);color:#f7edda;font-family:Georgia,serif;min-height:100vh}
+header{text-align:center;padding:20px 12px 8px}h1{margin:0;color:var(--gold);letter-spacing:3px;font-size:clamp(23px,6vw,38px);text-shadow:0 3px 15px #000}header p{margin:7px 0;color:#c9b995;font:12px Arial;letter-spacing:2px}
+main{max-width:720px;margin:auto;padding:10px 14px 30px}.bar{display:flex;justify-content:space-between;align-items:center;background:#211e2c;border:1px solid #80633a;border-radius:12px;padding:10px 13px;margin:8px 0 15px;font:13px Arial}.gold{color:var(--gold)}
+.board-wrap{perspective:900px;padding:8px 4px 18px}.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,570px);aspect-ratio:1;margin:auto;border:8px solid #78552b;border-radius:7px;box-shadow:0 18px 35px #000b, inset 0 0 12px #000;transform:rotateX(5deg);overflow:hidden}
+.sq{display:flex;align-items:center;justify-content:center;position:relative;aspect-ratio:1;cursor:pointer;user-select:none}.light{background:#d8c49b}.dark{background:#594638}.sq.sel{background:#d3a83e!important}.sq.hint:after{content:"";width:24%;height:24%;border-radius:50%;background:#e8d69b99;position:absolute}.sq.capture:after{content:"";position:absolute;inset:3px;border:4px solid #e8d69b99;border-radius:50%}
+.piece{font-family:"Apple Symbols","Segoe UI Symbol",serif;font-size:clamp(27px,8vw,55px);line-height:1;z-index:1;filter:drop-shadow(0 4px 2px #0008);transform:translateY(-2px);transition:transform .15s}.white{color:#fff4d8;text-shadow:0 2px 2px #604b2b,0 0 8px #fff8}.black{color:#201d28;text-shadow:0 1px 1px #e8c77b,0 0 5px #000}
+.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:12px 0}.btn{border:1px solid #a78042;background:linear-gradient(#5d452a,#2d241c);color:#ffedc9;border-radius:9px;padding:11px 16px;font-weight:bold;font-size:14px;cursor:pointer}.btn:active{transform:scale(.97)}select{background:#201e29;color:#f6e6c5;border:1px solid #9a7745;border-radius:8px;padding:9px}
+.status{text-align:center;color:var(--gold);font-size:17px;margin:14px 0 6px;min-height:24px}.note{text-align:center;color:#b6a98e;font:12px Arial;margin:8px}.foot{text-align:center;color:#887d6c;font:11px Arial;margin-top:18px}
+</style></head>
+<body><header><h1>♛ CHESS LEGENDS 3D ♛</h1><p>REINOS · ESTRATEGIA · LEYENDA</p></header>
+<main><div class="bar"><span>⚔️ Tú · Blancas</span><span class="gold">VS</span><span>🤖 IA · Negras</span></div>
+<div class="board-wrap"><div id="board" class="board" aria-label="Tablero de ajedrez"></div></div>
+<div id="status" class="status">Tu turno. Haz tu primera jugada.</div>
+<div class="controls"><label class="note">Dificultad <select id="level"><option value="1">Fácil</option><option value="2" selected>Normal</option><option value="3">Difícil</option></select></label><button class="btn" id="undo">↶ Deshacer</button><button class="btn" id="restart">⟳ Nueva partida</button></div>
+<div class="note">Toca una pieza blanca y después la casilla a donde quieres moverla.</div><div class="foot">CHESS LEGENDS · Que comience la batalla</div></main>
+<script>
+const game=new Chess(),board=document.getElementById('board'),statusEl=document.getElementById('status');
+const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+let selected=null,targets=[];
+function render(){board.innerHTML='';let rows=game.board();rows.forEach((row,r)=>row.forEach((p,c)=>{let sq=document.createElement('div'),name=String.fromCharCode(97+c)+(8-r),move=targets.find(x=>x.to===name);sq.className='sq '+((r+c)%2?'dark':'light')+(selected===name?' sel':'')+(move?(move.captured?' capture':' hint'):'');sq.onclick=()=>tap(name);if(p){let span=document.createElement('span');span.className='piece '+(p.color==='w'?'white':'black');span.textContent=glyph[p.color+p.type];sq.appendChild(span)}board.appendChild(sq)}));}
+function say(){if(game.isCheckmate())statusEl.textContent='¡Jaque mate! '+(game.turn()==='w'?'La IA':'¡Has ganado')+'.';else if(game.isDraw())statusEl.textContent='Empate. La batalla termina en tablas.';else statusEl.textContent=game.inCheck()?'¡Jaque! '+(game.turn()==='w'?'Tu rey':'El rey rival')+' está amenazado.':game.turn()==='w'?'Tu turno · mueve una pieza blanca':'La IA está pensando…';}
+function tap(s){if(game.game_over()||game.turn()!=='w')return;let p=game.get(s);if(selected){let m=game.move({from:selected,to:s,promotion:'q'});if(m){selected=null;targets=[];render();say();if(!game.game_over())setTimeout(aiMove,350);return}}if(p&&p.color==='w'){selected=s;targets=game.moves({square:s,verbose:true})}else{selected=null;targets=[]}render()}
+const val={p:100,n:320,b:330,r:500,q:900,k:20000};
+function scoreBoard(){let score=0;game.board().forEach((row,r)=>row.forEach((p,c)=>{if(!p)return;let center=3.5-(Math.abs(3.5-r)+Math.abs(3.5-c))/2;let v=val[p.type]+center*({p:5,n:12,b:7,r:2,q:3,k:0}[p.type]);score+=(p.color==='b'?v:-v)}));return score}
+function minimax(depth,alpha,beta,max){if(depth===0||game.game_over())return scoreBoard();let moves=game.moves();if(max){let best=-Infinity;for(let m of moves){game.move(m);best=Math.max(best,minimax(depth-1,alpha,beta,false));game.undo();alpha=Math.max(alpha,best);if(beta<=alpha)break}return best}else{let best=Infinity;for(let m of moves){game.move(m);best=Math.min(best,minimax(depth-1,alpha,beta,true));game.undo();beta=Math.min(beta,best);if(beta<=alpha)break}return best}}
+function aiMove(){if(game.game_over()||game.turn()!=='b')return;let moves=game.moves();let depth=Number(document.getElementById('level').value);if(depth===1){let scored=moves.map(m=>{let x=game.move(m);let s=scoreBoard()+(x.captured?val[x.captured]*.35:0);game.undo();return {m,s:s+Math.random()*90}}).sort((a,b)=>b.s-a.s);game.move(scored[0].m)}else{let best=-Infinity,choices=[];for(let m of moves){let x=game.move(m);let s=minimax(depth-1,-Infinity,Infinity,false);if(x.captured)s+=val[x.captured]*.15;game.undo();if(s>best){best=s;choices=[m]}else if(s===best)choices.push(m)}game.move(choices[Math.floor(Math.random()*choices.length)])}selected=null;targets=[];render();say()}
+document.getElementById('restart').onclick=()=>{game.reset();selected=null;targets=[];render();say()};
+document.getElementById('undo').onclick=()=>{if(game.history().length){if(game.turn()==='w')game.undo();game.undo();selected=null;targets=[];render();say()}};
+render();
+</script></body></html>
